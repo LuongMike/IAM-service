@@ -8,5 +8,5 @@ import lombok.Setter;
 @Setter
 @Builder
 public class UserResponse {
-    private String username;
+    private String email;
 }

@@ -37,7 +37,7 @@ public class JwtService {
         String jwtId = UUID.randomUUID().toString();
 
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getUsername())
+                .subject(user.getEmail())
                 .issueTime(issuesTime)
                 .expirationTime(expiredTime)
                 .jwtID(jwtId)
@@ -68,7 +68,7 @@ public class JwtService {
         String jwtId = UUID.randomUUID().toString();
 
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getUsername())
+                .subject(user.getEmail())
                 .issueTime(issuesTime)
                 .expirationTime(expiredTime)
                 .jwtID(jwtId)
