@@ -9,10 +9,10 @@ import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactor
 @Configuration
 public class RedisConfiguration {
 
-    @Value("${data.redis.host}")
+    @Value("${spring.data.redis.host}")
     private String host;
 
-    @Value("${data.redis.port}")
+    @Value("${spring.data.redis.port}")
     private int port;
 
     @Bean
