@@ -44,12 +44,9 @@ public class UserService {
                 .build();
 
     }
-    public List<UserResponse> getAllUsers() {
-        List<UserResponse> responses = new ArrayList<>();
-        for (User user : userRepository.findAll()) {
-            responses.add(new UserResponse(user.getEmail()));
-        }
-        return responses;
+    public User getUserById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
 

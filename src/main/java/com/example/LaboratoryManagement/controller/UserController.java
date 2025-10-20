@@ -2,6 +2,7 @@ package com.example.LaboratoryManagement.controller;
 
 import com.example.LaboratoryManagement.dto.request.UserRequest;
 import com.example.LaboratoryManagement.dto.respone.UserResponse;
+import com.example.LaboratoryManagement.model.User;
 import com.example.LaboratoryManagement.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,8 +20,11 @@ public class UserController {
         return userService.createUser(userRequest);
     }
 
-    @GetMapping("/users")
-    public List<UserResponse> getAllUsers() {
-        return userService.getAllUsers();
+
+        @GetMapping("/users/{id}")
+        public User getUserInfo(@PathVariable Long id) {
+
+
+            return userService.getUserById(id);
     }
 }
