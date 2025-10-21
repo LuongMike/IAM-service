@@ -32,7 +32,9 @@ public class User implements UserDetails {
     private String password;
     @Column(nullable = false)
     private Date date_of_birth;
-    @Column(nullable = false)
+
+    @Column(name = "full_name",nullable = false)
+
     private String name;
     @Column(unique = true, nullable = false)
     private String phone_number;
@@ -41,6 +43,8 @@ public class User implements UserDetails {
     @Column
     @Enumerated(EnumType.STRING)
     private Gender gender;
+    @Column(name = "user_is_actived")
+    private Boolean userIsActived = true;
 
 
 
