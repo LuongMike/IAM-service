@@ -33,7 +33,7 @@ import java.nio.charset.StandardCharsets;
 public class SecurityConfiguration {
 
     private static final String[] WHITE_LIST ={
-            "/users", "/auth/**",
+            "/users/**", "/auth/**",
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
