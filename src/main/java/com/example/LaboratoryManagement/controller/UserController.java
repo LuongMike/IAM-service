@@ -23,4 +23,11 @@ public class UserController {
     public List<UserResponse> getAllUsers() {
         return userService.getAllUsers();
     }
+
+
+    @DeleteMapping("/users/{id}")
+    public String deleteUser(@PathVariable Long id) {
+        userService.softDeleteUser(id);
+        return "User soft deleted successfully";
+    }
 }
