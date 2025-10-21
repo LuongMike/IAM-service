@@ -51,6 +51,11 @@ public class UserService {
         }
         return responses;
     }
-
+    public void softDeleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setUserIsActived(false);
+        userRepository.save(user);
+    }
 
 }
