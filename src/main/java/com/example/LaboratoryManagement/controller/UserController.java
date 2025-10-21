@@ -23,8 +23,11 @@ public class UserController {
 
         @GetMapping("/users/{id}")
         public User getUserInfo(@PathVariable Long id) {
-
-
             return userService.getUserById(id);
     }
+    @PutMapping("/users/{id}")
+    public User updateInfo(@PathVariable Long id, @RequestBody User update){
+        return userService.updateInfo(id, update);
+    }
+
 }

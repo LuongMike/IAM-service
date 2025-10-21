@@ -48,6 +48,25 @@ public class UserService {
         return userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
+    public User updateInfo(Long id, User updatedUser){
+        User u = userRepository.findById(id).orElseThrow(()-> new IllegalArgumentException("User not found"));
+        if(updatedUser.getGender()!=null && !updatedUser.getGender().equals(u.getGender()))
+            u.setGender(updatedUser.getGender());
+        if(updatedUser.getName()!=null && !updatedUser.getName().equals(u.getName()))
+            u.setName(updatedUser.getName());
+        if(updatedUser.getPhone_number()!=null && !updatedUser.getPhone_number().equals(u.getPhone_number()))
+            u.setPhone_number(updatedUser.getPhone_number());
+        if(updatedUser.getDate_of_birth()!=null && !updatedUser.getDate_of_birth().equals(u.getDate_of_birth()))
+            u.setDate_of_birth(updatedUser.getDate_of_birth());
+        if(updatedUser.getAddress()!=null && !updatedUser.getAddress().equals(u.getAddress()))
+            u.setAddress(updatedUser.getAddress());
+        if(updatedUser.getEmail()!=null && !updatedUser.getEmail().equals(u.getEmail()))
+            u.setEmail(updatedUser.getEmail());
+        return userRepository.save(u);
 
 
-}
+        }
+    }
+
+
+
