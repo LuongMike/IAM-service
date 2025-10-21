@@ -9,6 +9,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -70,5 +72,8 @@ public class UserService {
                 .orElseThrow(() -> new RuntimeException("User not found"));
         user.setUserIsActived(false);
         userRepository.save(user);
+    }
+    public List<User> getAllActiveUsers() {
+        return userRepository.findByUserIsActivedTrue();
     }
 }
