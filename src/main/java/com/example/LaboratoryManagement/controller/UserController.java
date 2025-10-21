@@ -37,5 +37,9 @@ public class UserController {
     public User updateInfo(@PathVariable Long id, @RequestBody User update){
         return userService.updateInfo(id, update);
     }
+    @GetMapping("/users/get")
+    public List<User> getAllUsers() {
+        return userService.getAllActiveUsers();
+    }
 
 }
