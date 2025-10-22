@@ -1,0 +1,13 @@
+package com.team4.LaboratoryManagement.dto.request;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+@Getter
+@AllArgsConstructor
+@NoArgsConstructor
+public class UserRequest {
+    private String email;
+    private String password;
+}
