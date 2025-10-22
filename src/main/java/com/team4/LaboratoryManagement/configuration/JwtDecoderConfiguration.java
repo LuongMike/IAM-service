@@ -1,7 +1,7 @@
 package com.team4.LaboratoryManagement.configuration;
 
 import com.nimbusds.jose.JOSEException;
-import com.team4.LaboratoryManagement.service.JwtService;
+import com.team4.LaboratoryManagement.service.JwtServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -24,13 +24,13 @@ public class JwtDecoderConfiguration implements JwtDecoder {
     @Value("${jwt.secret-key}")
     private String secretKey;
 
-    private final JwtService jwtService;
+    private final JwtServiceImpl jwtServiceImpl;
     private NimbusJwtDecoder nimbusJwtDecoder = null;
 
     @Override
     public Jwt decode(String token) throws JwtException {
         try {
-            if (!jwtService.verifyToken(token))  {
+            if (!jwtServiceImpl.verifyToken(token))  {
                 throw new RuntimeException("Invalid token");
             }
             if (Objects.isNull(nimbusJwtDecoder)){
