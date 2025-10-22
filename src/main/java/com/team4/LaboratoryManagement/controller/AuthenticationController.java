@@ -12,22 +12,23 @@ import org.springframework.web.bind.annotation.*;
 import java.text.ParseException;
 
 @RestController
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthenticationController {
     private final AuthenticationServiceImpl authenticationServiceImpl;
 
-    @PostMapping("/auth/login")
+    @PostMapping("/login")
     LoginResponse login(@RequestBody LoginRequest request){
         return authenticationServiceImpl.login(request);
     }
 
-    @PostMapping("/auth/logout")
+    @PostMapping("/logout")
     void logout(@RequestHeader("Authorization") String authHeader) throws ParseException {
         String token = authHeader.replace("Bearer","").trim();
         authenticationServiceImpl.logout(token);
     }
 
-    @PutMapping("/auth/change-pass")
+    @PutMapping("/change-pass")
     public ResponseEntity<String> changePassword(@RequestBody ChangePasswordRequest request, Authentication authentication){
         String email = authentication.getName();
         authenticationServiceImpl.changePassword(email, request);
