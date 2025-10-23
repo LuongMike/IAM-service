@@ -1,23 +1,48 @@
 package com.team4.LaboratoryManagement.controller;
 
+import com.team4.LaboratoryManagement.model.User;
 import com.team4.LaboratoryManagement.dto.request.UserRequest;
 import com.team4.LaboratoryManagement.dto.response.UserResponse;
+import com.team4.LaboratoryManagement.service.UserService;
 import com.team4.LaboratoryManagement.service.UserServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class UserController {
     private final UserServiceImpl userServiceImpl;
+    private final UserService userService;
 
     @PostMapping("/register")
     public UserResponse createUser (@Valid @RequestBody UserRequest userRequest){
-        return userServiceImpl.createUser(userRequest);
+        return userService.createUser(userRequest);
+    }
+
+
+
+    @GetMapping("/users/{id}")
+    public User getUserInfo(@PathVariable Long id) {
+        return userService.getUserById(id);
+    }
+
+
+
+    @DeleteMapping("/users/{id}")
+    public String deleteUser(@PathVariable Long id) {
+        userServiceImpl.softDeleteUser(id);
+        return "User soft deleted successfully";
+    }
+    @PutMapping("/users/{id}")
+    public com.team4.LaboratoryManagement.model.User updateInfo(@PathVariable Long id, @RequestBody com.team4.LaboratoryManagement.model.User update){
+        return userServiceImpl.updateInfo(id, update);
+    }
+    @GetMapping("/users/get")
+    public List<com.team4.LaboratoryManagement.model.User> getAllUsers() {
+        return userService.getActivatedUser();
     }
 }
