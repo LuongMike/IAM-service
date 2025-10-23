@@ -9,12 +9,16 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService{
 
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+
+
 
     @Override
     public UserResponse createUser(UserRequest request){
@@ -36,7 +40,7 @@ public class UserServiceImpl implements UserService{
                 .fullName(request.getFullName())
                 .email(request.getEmail())
                 .phoneNumber(request.getPhoneNumber())
-                .identifyNumber(request.getIdentifyNumber())
+
                 .gender(request.getGender())
                 .age(request.getAge())
                 .address(request.getAddress())
@@ -54,7 +58,7 @@ public class UserServiceImpl implements UserService{
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
-                .identifyNumber(user.getIdentifyNumber())
+
                 .gender(user.getGender())
                 .age(user.getAge())
                 .address(user.getAddress())
@@ -62,6 +66,48 @@ public class UserServiceImpl implements UserService{
                 .userIsActivated(user.getUserIsActivated())
                 .build();
 
+    }
+
+    @Override
+    public User getUserById(Long id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    }
+
+    @Override
+    public User updateInfo(Long id, User updatedUser) {
+        User u = userRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (updatedUser.getGender() != null && !updatedUser.getGender().equals(u.getGender()))
+            u.setGender(updatedUser.getGender());
+        if (updatedUser.getFullName() != null && !updatedUser.getFullName().equals(u.getFullName()))
+            u.setFullName(updatedUser.getFullName());
+        if (updatedUser.getPhoneNumber() != null && !updatedUser.getPhoneNumber().equals(u.getPhoneNumber()))
+            u.setPhoneNumber(updatedUser.getPhoneNumber());
+        if (updatedUser.getDateOfBirth() != null && !updatedUser.getDateOfBirth().equals(u.getDateOfBirth()))
+            u.setPhoneNumber(updatedUser.getPhoneNumber());
+        if (updatedUser.getAddress() != null && !updatedUser.getAddress().equals(u.getAddress()))
+            u.setAddress(updatedUser.getAddress());
+        if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(u.getEmail()))
+            u.setEmail(updatedUser.getEmail());
+
+        return userRepository.save(u);
+    }
+
+    @Override
+    public void softDeleteUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setUserIsActivated(false);
+        userRepository.save(user);
+    }
+
+
+
+    @Override
+    public List<User> getActivatedUser() {
+        return userRepository.findByUserIsActivatedTrue();
     }
 
 }

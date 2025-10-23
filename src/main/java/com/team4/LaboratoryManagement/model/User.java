@@ -5,6 +5,7 @@ import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.sql.Date;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -32,8 +33,6 @@ public class User implements UserDetails {
     @Column(unique = true)
     private String phoneNumber;
 
-    @Column(unique = true)
-    private String identifyNumber;
 
     @Enumerated(EnumType.STRING)
     private Gender gender;
@@ -44,7 +43,7 @@ public class User implements UserDetails {
 
     private LocalDate dateOfBirth;
 
-    private LocalDateTime passwordChangeAt;
+
 
     @Column(nullable = false)
     private Boolean userIsActivated = true;

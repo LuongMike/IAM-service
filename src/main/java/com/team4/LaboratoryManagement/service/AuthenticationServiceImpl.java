@@ -104,7 +104,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         //update new password
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-        user.setPasswordChangeAt(LocalDateTime.now());
+//        user.setPasswordChangeAt(LocalDateTime.now());
         auditLogService.logAction(user, "CHANGE_PASSWORD", "User " + user.getEmail() + " changed password successfully");
         userRepository.save(user);
     }
