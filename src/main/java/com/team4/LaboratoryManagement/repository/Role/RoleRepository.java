@@ -1,6 +1,6 @@
 package com.team4.LaboratoryManagement.repository.Role;
 
-import com.team4.LaboratoryManagement.entity.Role.Role;
+import com.team4.LaboratoryManagement.model.Role.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

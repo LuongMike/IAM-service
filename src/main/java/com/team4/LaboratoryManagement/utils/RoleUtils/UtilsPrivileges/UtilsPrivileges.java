@@ -1,6 +1,6 @@
 package com.team4.LaboratoryManagement.utils.RoleUtils.UtilsPrivileges;
 
-import com.team4.LaboratoryManagement.entity.Privileges.Privileges;
+import com.team4.LaboratoryManagement.model.Privileges.Privileges;
 import com.team4.LaboratoryManagement.service.Privileges.PrivilegesService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;

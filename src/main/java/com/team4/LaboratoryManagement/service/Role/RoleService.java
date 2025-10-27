@@ -1,15 +1,14 @@
 package com.team4.LaboratoryManagement.service.Role;
 
 import com.team4.LaboratoryManagement.dto.role.request.Role.RoleRequest;
-import com.team4.LaboratoryManagement.entity.Privileges.Privileges;
-import com.team4.LaboratoryManagement.entity.Role.Role;
+import com.team4.LaboratoryManagement.model.Privileges.Privileges;
+import com.team4.LaboratoryManagement.model.Role.Role;
 import com.team4.LaboratoryManagement.repository.Role.RoleRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;

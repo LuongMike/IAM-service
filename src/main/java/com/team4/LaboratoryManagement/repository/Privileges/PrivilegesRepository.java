@@ -1,6 +1,6 @@
 package com.team4.LaboratoryManagement.repository.Privileges;
 
-import com.team4.LaboratoryManagement.entity.Privileges.Privileges;
+import com.team4.LaboratoryManagement.model.Privileges.Privileges;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

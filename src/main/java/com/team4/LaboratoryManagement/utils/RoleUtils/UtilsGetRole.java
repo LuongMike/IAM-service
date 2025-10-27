@@ -1,8 +1,8 @@
 package com.team4.LaboratoryManagement.utils.RoleUtils;
 
 import com.team4.LaboratoryManagement.dto.role.response.Role.RoleResponse;
-import com.team4.LaboratoryManagement.entity.Privileges.Privileges;
-import com.team4.LaboratoryManagement.entity.Role.Role;
+import com.team4.LaboratoryManagement.model.Privileges.Privileges;
+import com.team4.LaboratoryManagement.model.Role.Role;
 
 import java.util.List;
 import java.util.stream.Collectors;
