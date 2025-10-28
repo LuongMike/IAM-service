@@ -1,7 +1,7 @@
-package com.team4.LaboratoryManagement.entity.Privileges;
+package com.team4.LaboratoryManagement.model.Privileges;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.team4.LaboratoryManagement.entity.Role.Role;
+import com.team4.LaboratoryManagement.model.Role.Role;
 import jakarta.persistence.*;
 import lombok.*;
 

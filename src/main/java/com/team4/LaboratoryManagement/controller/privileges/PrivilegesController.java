@@ -1,7 +1,7 @@
 package com.team4.LaboratoryManagement.controller.privileges;
 
 import com.team4.LaboratoryManagement.dto.role.request.Privilege.PrivilegeRequest;
-import com.team4.LaboratoryManagement.entity.Privileges.Privileges;
+import com.team4.LaboratoryManagement.model.Privileges.Privileges;
 import com.team4.LaboratoryManagement.service.Privileges.PrivilegesService;
 import com.team4.LaboratoryManagement.utils.RoleUtils.ApiResponse;
 import com.team4.LaboratoryManagement.utils.RoleUtils.UtilsPrivileges.UtilsPrivileges;
