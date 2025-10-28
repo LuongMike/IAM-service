@@ -1,5 +1,6 @@
 package com.team4.LaboratoryManagement.service;
 
+import com.team4.LaboratoryManagement.dto.request.UpdateRequest;
 import com.team4.LaboratoryManagement.dto.request.UserRequest;
 import com.team4.LaboratoryManagement.dto.response.UserResponse;
 import com.team4.LaboratoryManagement.model.User;
@@ -75,7 +76,7 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
-    public User updateInfo(Long id, User updatedUser) {
+    public User updateInfo(Long id, UpdateRequest updatedUser) {
         User u = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
@@ -108,6 +109,11 @@ public class UserServiceImpl implements UserService{
     @Override
     public List<User> getActivatedUser() {
         return userRepository.findByUserIsActivatedTrue();
+    }
+
+    @Override
+    public List<User> getAllUsers() {
+        return userRepository.findAll();
     }
 
 }

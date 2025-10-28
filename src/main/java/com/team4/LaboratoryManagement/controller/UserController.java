@@ -1,5 +1,6 @@
 package com.team4.LaboratoryManagement.controller;
 
+import com.team4.LaboratoryManagement.dto.request.UpdateRequest;
 import com.team4.LaboratoryManagement.model.User;
 import com.team4.LaboratoryManagement.dto.request.UserRequest;
 import com.team4.LaboratoryManagement.dto.response.UserResponse;
@@ -38,11 +39,11 @@ public class UserController {
         return "User soft deleted successfully";
     }
     @PutMapping("/users/{id}")
-    public com.team4.LaboratoryManagement.model.User updateInfo(@PathVariable Long id, @RequestBody com.team4.LaboratoryManagement.model.User update){
+    public com.team4.LaboratoryManagement.model.User updateInfo(@PathVariable Long id, @RequestBody UpdateRequest update){
         return userServiceImpl.updateInfo(id, update);
     }
     @GetMapping("/users/get")
-    public List<com.team4.LaboratoryManagement.model.User> getAllUsers() {
-        return userService.getActivatedUser();
+    public List<User> getAllUsers() {
+        return userService.getAllUsers();
     }
 }
