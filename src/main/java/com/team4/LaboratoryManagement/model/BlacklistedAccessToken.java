@@ -1,23 +1,22 @@
 package com.team4.LaboratoryManagement.model;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.redis.core.RedisHash;
 import org.springframework.data.redis.core.TimeToLive;
 
-import java.util.concurrent.TimeUnit;
-
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@RedisHash("RedisHas")
+@RedisHash("BlacklistedAT")
 @Builder
-public class RedisToken {
-
+public class BlacklistedAccessToken {
     @Id
     private String jwtId;
 
-    @TimeToLive(unit = TimeUnit.DAYS)
+    @TimeToLive
     private long expiredTime;
 }

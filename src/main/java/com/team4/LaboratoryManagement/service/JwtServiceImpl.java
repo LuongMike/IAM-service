@@ -7,9 +7,9 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.team4.LaboratoryManagement.dto.JwtInfo;
 import com.team4.LaboratoryManagement.dto.TokenPayload;
-import com.team4.LaboratoryManagement.model.RedisToken;
+import com.team4.LaboratoryManagement.model.BlacklistedAccessToken;
 import com.team4.LaboratoryManagement.model.User;
-import com.team4.LaboratoryManagement.repository.RedisTokenRepository;
+import com.team4.LaboratoryManagement.repository.BlacklistedAccessTokenRepository;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -28,7 +28,7 @@ public class JwtServiceImpl implements JwtService{
     @Value("${jwt.secret-key}")
     private String secretKey;
 
-    private final RedisTokenRepository redisTokenRepository;
+    private final BlacklistedAccessTokenRepository blacklistedAccessTokenRepository;
 
     @Override
     public TokenPayload generateAccessToken(User user){
@@ -97,23 +97,34 @@ public class JwtServiceImpl implements JwtService{
 
     @Override
     public boolean verifyToken(String token) throws ParseException, JOSEException {
+        // Mặc định là kiểm tra blacklist (dành cho Access Token)
+        return verifyToken(token, true);
+    }
+
+
+    @Override
+    public boolean verifyToken(String token, boolean checkBlacklist) throws ParseException, JOSEException {
         SignedJWT signedJWT = SignedJWT.parse(token);
 
         Date expirationTime = signedJWT.getJWTClaimsSet().getExpirationTime();
-        if (expirationTime.before(new Date())){
-            return false;
+        if (expirationTime.before(new Date())) {
+            return false; // Hết hạn
         }
 
-        String jwtId = signedJWT.getJWTClaimsSet().getJWTID();
+        if (checkBlacklist) {
+            String jwtId = signedJWT.getJWTClaimsSet().getJWTID();
+            if (jwtId == null){
+                throw new RuntimeException("Token not has id!");
+            }
 
-        if (jwtId == null){
-            throw new RuntimeException("Token not has id!");
+            // SỬA: Chỉ kiểm tra trong BlacklistedAccessTokenRepository (Redis)
+            Optional<BlacklistedAccessToken> byId = blacklistedAccessTokenRepository.findById(jwtId);
+            if (byId.isPresent()){
+                return false; // Token đã bị logout (blacklisted)
+            }
         }
 
-        Optional<RedisToken> byId = redisTokenRepository.findById(jwtId);
-        if (byId.isPresent()){
-            throw new RuntimeException("Token Valid!");
-        }
+        // Xác thực chữ ký
         return signedJWT.verify(new MACVerifier(secretKey));
     }
 
