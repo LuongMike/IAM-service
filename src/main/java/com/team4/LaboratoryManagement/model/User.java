@@ -1,5 +1,6 @@
 package com.team4.LaboratoryManagement.model;
 
+import com.team4.LaboratoryManagement.model.Role.Role;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -43,13 +44,15 @@ public class User implements UserDetails {
 
     private LocalDate dateOfBirth;
 
-
-
     @Column(nullable = false)
     private Boolean userIsActivated = true;
 
     @Column(nullable = false)
     private String password;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id", nullable = false)
+    private Role role;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

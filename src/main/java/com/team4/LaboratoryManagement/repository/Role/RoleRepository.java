@@ -17,4 +17,7 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
 
     @Query("SELECT r FROM Role r WHERE r.roleCode = :roleCode")
     Role findRoleByRoleCode(@Param("roleCode") String roleCode);
+
+    Optional<Role> findByRoleName(String roleName);
+
 }
