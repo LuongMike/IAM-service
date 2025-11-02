@@ -3,7 +3,9 @@ package com.team4.LaboratoryManagement.service;
 import com.team4.LaboratoryManagement.dto.request.UpdateRequest;
 import com.team4.LaboratoryManagement.dto.request.UserRequest;
 import com.team4.LaboratoryManagement.dto.response.UserResponse;
+import com.team4.LaboratoryManagement.model.Role.Role;
 import com.team4.LaboratoryManagement.model.User;
+import com.team4.LaboratoryManagement.repository.Role.RoleRepository;
 import com.team4.LaboratoryManagement.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -18,6 +20,8 @@ public class UserServiceImpl implements UserService{
 
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final RoleRepository roleRepository;
+
 
 
 
@@ -37,6 +41,10 @@ public class UserServiceImpl implements UserService{
 
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
+        Role role = roleRepository.findByRoleName(request.getRoleName())
+                .orElseThrow(() -> new RuntimeException("Role not found: " + request.getRoleName()));
+
+
         User user = User.builder()
                 .fullName(request.getFullName())
                 .email(request.getEmail())
@@ -48,6 +56,7 @@ public class UserServiceImpl implements UserService{
                 .dateOfBirth(request.getDateOfBirth())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .userIsActivated(true)
+                .role(role)
                 .build();
 
 

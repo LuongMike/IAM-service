@@ -21,6 +21,7 @@ public class UserRequest {
     private LocalDate dateOfBirth;
     private String password;
     private String confirmPassword;
+    private String roleName;
 
 
 }
