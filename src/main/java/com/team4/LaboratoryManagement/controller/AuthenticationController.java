@@ -1,13 +1,12 @@
 package com.team4.LaboratoryManagement.controller;
 
 import com.nimbusds.jose.JOSEException;
-import com.team4.LaboratoryManagement.dto.request.ChangePasswordRequest;
-import com.team4.LaboratoryManagement.dto.request.LoginRequest;
-import com.team4.LaboratoryManagement.dto.request.RefreshTokenRequest;
+import com.team4.LaboratoryManagement.dto.request.*;
 import com.team4.LaboratoryManagement.dto.response.LoginResponse;
 import com.team4.LaboratoryManagement.service.AuthenticationService;
 import com.team4.LaboratoryManagement.service.AuthenticationServiceImpl;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +16,7 @@ import java.text.ParseException;
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
+@Slf4j
 public class AuthenticationController {
     private final AuthenticationService authenticationService;
 
@@ -44,4 +44,26 @@ public class AuthenticationController {
         return ResponseEntity.ok(response);
     }
 
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(@RequestBody ForgotPasswordRequest request){
+        try {
+            authenticationService.forgotPassword(request);
+            return ResponseEntity.ok("If an account with this email exists, a password reset link has been sent.");
+        } catch (RuntimeException e) {
+            log.warn("Forgot password attempt for non-existent email: {}", request.getEmail());
+            return ResponseEntity.ok("If an account with this email exists, a password reset link has been sent.");
+        }
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestBody ResetPasswordRequest request){
+        try {
+            authenticationService.resetPassword(request);
+            return ResponseEntity.ok("Password has been reset successfully.");
+        } catch (RuntimeException e) {
+            log.warn("Reset password failed: {}", e.getMessage());
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }

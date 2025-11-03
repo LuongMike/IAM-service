@@ -4,12 +4,16 @@ import com.nimbusds.jose.JOSEException;
 import com.team4.LaboratoryManagement.dto.JwtInfo;
 import com.team4.LaboratoryManagement.dto.TokenPayload;
 import com.team4.LaboratoryManagement.dto.request.ChangePasswordRequest;
+import com.team4.LaboratoryManagement.dto.request.ForgotPasswordRequest;
 import com.team4.LaboratoryManagement.dto.request.LoginRequest;
+import com.team4.LaboratoryManagement.dto.request.ResetPasswordRequest;
 import com.team4.LaboratoryManagement.dto.response.LoginResponse;
 import com.team4.LaboratoryManagement.model.BlacklistedAccessToken;
+import com.team4.LaboratoryManagement.model.PasswordResetToken;
 import com.team4.LaboratoryManagement.model.User;
 import com.team4.LaboratoryManagement.model.ValidRefreshToken;
 import com.team4.LaboratoryManagement.repository.BlacklistedAccessTokenRepository;
+import com.team4.LaboratoryManagement.repository.PasswordResetTokenRepository;
 import com.team4.LaboratoryManagement.repository.UserRepository;
 import com.team4.LaboratoryManagement.repository.ValidRefreshTokenRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +26,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.ParseException;
+import java.time.LocalDateTime;
 import java.util.Date;
+import java.util.UUID;
 
 
 @Service
@@ -38,6 +44,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailService emailService;
 
 
     @Override
@@ -124,6 +132,78 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .accessToken(newAccessPayload.getToken())
                 .refreshToken(newRefreshPayload.getToken()) // Trả về RT MỚI
                 .build();
+    }
+
+    @Override
+    public void forgotPassword(ForgotPasswordRequest request) {
+        //find user
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + request.getEmail()));
+
+        //create token
+        String token = UUID.randomUUID().toString();
+        LocalDateTime expiryDate = LocalDateTime.now().plusMinutes(5);//token die after 5mins
+
+        //find old token (if has)
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByUser(user)
+                .orElse(null); //find token ib db, if don't have -> null
+
+        if (resetToken != null){
+            //token has in db -> update
+            log.info("Updating existing password reset token for user {}", user.getEmail());
+            resetToken.setToken(token);
+            resetToken.setExpiryDate(expiryDate);
+        } else {
+            //token does not exist -> CREATE NEW
+            log.info("Creating new password reset token for user {}", user.getEmail());
+            resetToken = new PasswordResetToken(token, user, expiryDate);
+        }
+
+        //save to db
+        passwordResetTokenRepository.save(resetToken);
+
+        //send mail
+        emailService.sendPasswordResetEmail(user.getEmail(), token);
+        log.info("Password reset email sent to {}", user.getEmail());
+    }
+
+    @Override
+    public void resetPassword(ResetPasswordRequest request) {
+        //valid token
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(request.getToken())
+                .orElseThrow(() -> new RuntimeException("Invalid password reset token"));
+
+        //check toeken expiry or not
+        if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())){
+            passwordResetTokenRepository.delete(resetToken);
+            throw new RuntimeException("Password reset token has expired");
+        }
+
+        //check password
+        if (!request.getNewPassword().equals(request.getConfirmPassword())){
+            throw new RuntimeException("New password and confirm password not match together!");
+        }
+
+        //check format password
+        if (!isValidPassword(request.getNewPassword())){
+            throw new RuntimeException("New password not invalid! Password must be over 8 characters, include letters and numbers");
+        }
+
+        //update new password
+        User user = resetToken.getUser();
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        //save log
+        auditLogService.logAction(user,"RESET_PASSWORD", "User " + user.getEmail() + " reset password successfully");
+
+        //inactive all refreshToken
+        log.info("Revoking all refresh tokens for user: {}", user.getEmail());
+        validRefreshTokenRepository.deleteAllByUser(user);
+
+        //delete token reset used
+        passwordResetTokenRepository.delete(resetToken);
+        log.info("Password reset successful for user {}", user.getEmail());
     }
 
     @Override
