@@ -38,7 +38,7 @@ public class UserController {
         userServiceImpl.softDeleteUser(id);
         return "User soft deleted successfully";
     }
-    @PutMapping("/users/{id}")
+    @PatchMapping("/users/{id}")
     public com.team4.LaboratoryManagement.model.User updateInfo(@PathVariable Long id, @RequestBody UpdateRequest update){
         return userServiceImpl.updateInfo(id, update);
     }
