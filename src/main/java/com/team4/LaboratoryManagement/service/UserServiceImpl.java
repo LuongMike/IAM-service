@@ -80,9 +80,30 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
-    public User getUserById(Long id) {
-        return userRepository.findById(id)
+    public UserResponse getUserById(Long id) {
+        User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // Ép Hibernate load role (tránh LazyInitializationException)
+        if (user.getRole() != null) {
+            user.getRole().getRoleName();
+        }
+
+        UserResponse res = new UserResponse();
+        res.setId(user.getId());
+        res.setFullName(user.getFullName());
+        res.setEmail(user.getEmail());
+        res.setPhoneNumber(user.getPhoneNumber());
+        res.setUserIsActivated(user.getUserIsActivated());
+        res.setGender(user.getGender());
+        res.setAddress(user.getAddress());
+        res.setAge(user.getAge());
+        res.setDateOfBirth(user.getDateOfBirth());
+
+        if (user.getRole() != null) {
+            res.setRoleName(user.getRole().getRoleName());
+        }
+        return res;
     }
 
     @Override
