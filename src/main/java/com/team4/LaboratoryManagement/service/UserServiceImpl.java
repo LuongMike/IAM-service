@@ -42,7 +42,7 @@ public class UserServiceImpl implements UserService{
 
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-        Role role = roleRepository.findByRoleName(request.getRoleName())
+        Role role = roleRepository.findByRoleCode(request.getRoleName())
                 .orElseThrow(() -> new RuntimeException("Role not found: " + request.getRoleName()));
 
 
