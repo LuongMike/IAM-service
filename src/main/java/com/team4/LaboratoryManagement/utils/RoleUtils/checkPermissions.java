@@ -1,6 +1,9 @@
 package com.team4.LaboratoryManagement.utils.RoleUtils;
 
 import com.team4.LaboratoryManagement.model.User;
+
+import com.team4.LaboratoryManagement.repository.Role.RoleRepository;
+
 import lombok.AccessLevel;
 import lombok.Data;
 import com.team4.LaboratoryManagement.repository.UserRepository;

@@ -11,7 +11,7 @@ public interface UserService {
     UserResponse createUser(UserRequest request);
 
 
-    User getUserById(Long id);
+    UserResponse getUserById(Long id);
 
     User updateInfo(Long id, UpdateRequest updatedUser);
 

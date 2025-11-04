@@ -27,7 +27,7 @@ public class UserController {
 
 
     @GetMapping("/users/{id}")
-    public User getUserInfo(@PathVariable Long id) {
+    public UserResponse getUserInfo(@PathVariable Long id) {
         return userService.getUserById(id);
     }
 
