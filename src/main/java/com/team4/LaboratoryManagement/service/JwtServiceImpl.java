@@ -37,12 +37,14 @@ public class JwtServiceImpl implements JwtService{
         Date issuesTime = new Date();
         Date expiredTime = Date.from(issuesTime.toInstant().plus(30, ChronoUnit.MINUTES));
         String jwtId = UUID.randomUUID().toString();
+        String roleCode = user.getRole().getRoleCode();
 
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getEmail())
+                .subject(String.valueOf(user.getId()))
                 .issueTime(issuesTime)
                 .expirationTime(expiredTime)
                 .jwtID(jwtId)
+                .claim("roles", java.util.Collections.singletonList(roleCode))
                 .build();
 
         Payload payload = new Payload(claimsSet.toJSONObject());
@@ -71,7 +73,7 @@ public class JwtServiceImpl implements JwtService{
         String jwtId = UUID.randomUUID().toString();
 
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
-                .subject(user.getEmail())
+                .subject(String.valueOf(user.getId()))
                 .issueTime(issuesTime)
                 .expirationTime(expiredTime)
                 .jwtID(jwtId)

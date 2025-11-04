@@ -3,6 +3,8 @@ package com.team4.LaboratoryManagement.controller;
 import com.nimbusds.jose.JOSEException;
 import com.team4.LaboratoryManagement.dto.request.*;
 import com.team4.LaboratoryManagement.dto.response.LoginResponse;
+import com.team4.LaboratoryManagement.model.User;
+import com.team4.LaboratoryManagement.repository.UserRepository;
 import com.team4.LaboratoryManagement.service.AuthenticationService;
 import com.team4.LaboratoryManagement.service.AuthenticationServiceImpl;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import java.text.ParseException;
 @Slf4j
 public class AuthenticationController {
     private final AuthenticationService authenticationService;
+    private final UserRepository userRepository;
 
     @PostMapping("/login")
     LoginResponse login(@RequestBody LoginRequest request){
@@ -33,7 +36,12 @@ public class AuthenticationController {
 
     @PutMapping("/change-pass")
     public ResponseEntity<String> changePassword(@RequestBody ChangePasswordRequest request, Authentication authentication){
-        String email = authentication.getName();
+        Long userId = Long.parseLong(authentication.getName());
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        String email = user.getEmail();
         authenticationService.changePassword(email, request);
         return ResponseEntity.ok("Change password successfully!");
     }
