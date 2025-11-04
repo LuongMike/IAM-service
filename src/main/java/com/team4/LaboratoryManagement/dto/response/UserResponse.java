@@ -1,15 +1,16 @@
 package com.team4.LaboratoryManagement.dto.response;
 
 import com.team4.LaboratoryManagement.model.Gender;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDate;
 
 @Getter
 @Setter
 @Builder
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class UserResponse {
     private long id;
     private String email;
@@ -21,5 +22,5 @@ public class UserResponse {
     private String address;
     private LocalDate dateOfBirth;
     private Boolean userIsActivated;
-
+    private String roleName;
 }

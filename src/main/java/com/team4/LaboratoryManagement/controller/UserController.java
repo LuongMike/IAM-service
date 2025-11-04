@@ -43,7 +43,7 @@ public class UserController {
         return userServiceImpl.updateInfo(id, update);
     }
     @GetMapping("/users/get")
-    public List<User> getAllUsers() {
+    public List<UserResponse> getAllUsers() {
         return userService.getAllUsers();
     }
 }

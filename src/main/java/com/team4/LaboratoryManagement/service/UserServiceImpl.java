@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -121,8 +122,27 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    public List<UserResponse> getAllUsers() {
+
+        List<User> users = userRepository.findAll();
+        List<UserResponse> responses = new ArrayList<>();
+
+        for (User user : users) {
+            UserResponse res = new UserResponse();
+            res.setId(user.getId());
+            res.setFullName(user.getFullName());
+            res.setEmail(user.getEmail());
+            res.setPhoneNumber(user.getPhoneNumber());
+
+            // tránh lỗi null
+            if (user.getRole() != null) {
+                res.setRoleName(user.getRole().getRoleName());
+            }
+
+            responses.add(res);
+        }
+
+        return responses;
     }
 
 }

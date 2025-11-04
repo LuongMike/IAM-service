@@ -18,6 +18,6 @@ public interface UserService {
     void softDeleteUser(Long userId);
 
     List<User> getActivatedUser();
-    List<User> getAllUsers();
+    List<UserResponse> getAllUsers();
 
 }

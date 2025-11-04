@@ -1,6 +1,6 @@
 package com.team4.LaboratoryManagement.controller.role;
 
-import com.team4.LaboratoryManagement.dto.role.request.Role.RoleRequest;
+import com.team4.LaboratoryManagement.dto.request.Role.RoleRequest;
 import com.team4.LaboratoryManagement.dto.role.response.Role.RoleResponse;
 import com.team4.LaboratoryManagement.model.Role.Role;
 import com.team4.LaboratoryManagement.service.Role.RoleService;
