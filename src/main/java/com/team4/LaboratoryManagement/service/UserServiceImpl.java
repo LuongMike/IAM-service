@@ -133,6 +133,11 @@ public class UserServiceImpl implements UserService{
             res.setFullName(user.getFullName());
             res.setEmail(user.getEmail());
             res.setPhoneNumber(user.getPhoneNumber());
+            res.setUserIsActivated(user.getUserIsActivated());
+            res.setGender(user.getGender());
+            res.setAddress(user.getAddress());
+            res.setAge(user.getAge());
+            res.setDateOfBirth(user.getDateOfBirth());
 
             // tránh lỗi null
             if (user.getRole() != null) {
