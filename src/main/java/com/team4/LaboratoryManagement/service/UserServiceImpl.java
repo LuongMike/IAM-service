@@ -50,7 +50,7 @@ public class UserServiceImpl implements UserService{
                 .fullName(request.getFullName())
                 .email(request.getEmail())
                 .phoneNumber(request.getPhoneNumber())
-
+                .identifyNumber(request.getIdentifyNumber())
                 .gender(request.getGender())
                 .age(request.getAge())
                 .address(request.getAddress())
@@ -69,7 +69,7 @@ public class UserServiceImpl implements UserService{
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
-
+                .identifyNumber(user.getIdentifyNumber())
                 .gender(user.getGender())
                 .age(user.getAge())
                 .address(user.getAddress())
@@ -99,6 +99,7 @@ public class UserServiceImpl implements UserService{
         res.setAddress(user.getAddress());
         res.setAge(user.getAge());
         res.setDateOfBirth(user.getDateOfBirth());
+        res.setIdentifyNumber(user.getIdentifyNumber());
 
         if (user.getRole() != null) {
             res.setRoleName(user.getRole().getRoleName());
@@ -159,6 +160,7 @@ public class UserServiceImpl implements UserService{
             res.setAddress(user.getAddress());
             res.setAge(user.getAge());
             res.setDateOfBirth(user.getDateOfBirth());
+            res.setIdentifyNumber(user.getIdentifyNumber());
 
             // tránh lỗi null
             if (user.getRole() != null) {
