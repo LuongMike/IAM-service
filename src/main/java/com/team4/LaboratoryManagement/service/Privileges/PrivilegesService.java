@@ -3,7 +3,7 @@ package com.team4.LaboratoryManagement.service.Privileges;
 
 import com.team4.LaboratoryManagement.model.Privileges.Privileges;
 import com.team4.LaboratoryManagement.repository.Privileges.PrivilegesRepository;
-import com.team4.LaboratoryManagement.dto.role.request.Privilege.PrivilegeRequest;
+import com.team4.LaboratoryManagement.dto.request.Privilege.PrivilegeRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

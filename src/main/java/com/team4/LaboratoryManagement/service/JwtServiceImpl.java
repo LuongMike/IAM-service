@@ -32,64 +32,47 @@ public class JwtServiceImpl implements JwtService{
 
     @Override
     public TokenPayload generateAccessToken(User user){
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
-
-        Date issuesTime = new Date();
-        Date expiredTime = Date.from(issuesTime.toInstant().plus(30, ChronoUnit.MINUTES));
-        String jwtId = UUID.randomUUID().toString();
+        Date issueTime = new Date();
+        Date expiredTime = Date.from(issueTime.toInstant().plus(30, ChronoUnit.MINUTES));
         String roleCode = user.getRole().getRoleCode();
 
-        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
+        JWTClaimsSet.Builder claimsBuilder = new JWTClaimsSet.Builder()
                 .subject(String.valueOf(user.getId()))
-                .issueTime(issuesTime)
+                .issueTime(issueTime)
                 .expirationTime(expiredTime)
-                .jwtID(jwtId)
-                .claim("roles", java.util.Collections.singletonList(roleCode))
-                .build();
+                .claim("roles", java.util.Collections.singletonList(roleCode));
 
-        Payload payload = new Payload(claimsSet.toJSONObject());
-
-        JWSObject jwsObject = new JWSObject(header, payload);
-        try {
-            jwsObject.sign(new MACSigner(secretKey));
-        } catch (JOSEException e) {
-            throw new RuntimeException(e);
-        }
-
-        String token = jwsObject.serialize();
-        return TokenPayload.builder()
-                .token(token)
-                .jwtId(jwtId)
-                .expiredTime(expiredTime)
-                .build();
+        return generateToken(claimsBuilder, expiredTime);
     }
 
     @Override
     public TokenPayload generateRefreshToken(User user){
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
+        Date issueTime = new Date();
+        Date expiredTime = Date.from(issueTime.toInstant().plus(14, ChronoUnit.DAYS));
 
-        Date issuesTime = new Date();
-        Date expiredTime = Date.from(issuesTime.toInstant().plus(14, ChronoUnit.DAYS));
-        String jwtId = UUID.randomUUID().toString();
-
-        JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
+        JWTClaimsSet.Builder claimsBuilder = new JWTClaimsSet.Builder()
                 .subject(String.valueOf(user.getId()))
-                .issueTime(issuesTime)
-                .expirationTime(expiredTime)
-                .jwtID(jwtId)
-                .build();
+                .issueTime(issueTime)
+                .expirationTime(expiredTime);
 
+        return generateToken(claimsBuilder, expiredTime);
+    }
+
+    private TokenPayload generateToken(JWTClaimsSet.Builder claimsBuilder, Date expiredTime) {
+        String jwtId = UUID.randomUUID().toString();
+        JWTClaimsSet claimsSet = claimsBuilder.jwtID(jwtId).build();
+
+        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
         Payload payload = new Payload(claimsSet.toJSONObject());
-
         JWSObject jwsObject = new JWSObject(header, payload);
+
         try {
             jwsObject.sign(new MACSigner(secretKey));
         } catch (JOSEException e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException("Failed to sign JWT token", e);
         }
 
         String token = jwsObject.serialize();
-
         return TokenPayload.builder()
                 .token(token)
                 .jwtId(jwtId)

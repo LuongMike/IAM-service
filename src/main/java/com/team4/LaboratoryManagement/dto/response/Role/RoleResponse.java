@@ -1,4 +1,4 @@
-package com.team4.LaboratoryManagement.dto.role.response.Role;
+package com.team4.LaboratoryManagement.dto.response.Role;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

@@ -6,12 +6,9 @@ import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.sql.Date;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 
 @Entity
 @Table(name="users")
@@ -45,13 +42,14 @@ public class User implements UserDetails {
     private LocalDate dateOfBirth;
 
     @Column(nullable = false)
+    @Builder.Default
     private Boolean userIsActivated = true;
 
     @Column(nullable = false)
     private String password;
 
-    @Column(nullable = false,unique = true, name = "identify_number")
-    private String identifyNumber;
+//    @Column(nullable = false,unique = true, name = "identify_number")
+//    private String identifyNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", nullable = false)

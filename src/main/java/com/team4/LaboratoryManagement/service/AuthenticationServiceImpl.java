@@ -16,6 +16,7 @@ import com.team4.LaboratoryManagement.repository.BlacklistedAccessTokenRepositor
 import com.team4.LaboratoryManagement.repository.PasswordResetTokenRepository;
 import com.team4.LaboratoryManagement.repository.UserRepository;
 import com.team4.LaboratoryManagement.repository.ValidRefreshTokenRepository;
+import com.team4.LaboratoryManagement.utils.PasswordUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -185,8 +186,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
 
         //check format password
-        if (!isValidPassword(request.getNewPassword())){
-            throw new RuntimeException("New password not invalid! Password must be over 8 characters, include letters and numbers");
+        if (!PasswordUtils.isValidPassword(request.getNewPassword())){
+            throw new RuntimeException("New password is invalid! " + PasswordUtils.getPasswordValidationMessage());
         }
 
         //update new password
@@ -221,8 +222,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
 
         //check format new password
-        if (!isValidPassword(request.getNewPassword())){
-            throw new RuntimeException("New password not invalid! Password must be over 8 characters, include letters and numbers");
+        if (!PasswordUtils.isValidPassword(request.getNewPassword())){
+            throw new RuntimeException("New password is invalid! " + PasswordUtils.getPasswordValidationMessage());
         }
 
         //check confirm password
@@ -240,11 +241,5 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         log.info("Revoking all refresh tokens for user: {}", email);
         int revokedCount = validRefreshTokenRepository.deleteAllByUser(user);
         log.info("Revoked {} tokens.", revokedCount);
-    }
-
-    private boolean isValidPassword(String password){
-        return password.length() >= 8
-                && password.matches(".*[A-Za-z].*")
-                && password.matches(".*[0-9].*");
     }
 }

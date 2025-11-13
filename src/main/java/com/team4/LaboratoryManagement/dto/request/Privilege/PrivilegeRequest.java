@@ -1,4 +1,4 @@
-package com.team4.LaboratoryManagement.dto.role.request.Privilege;
+package com.team4.LaboratoryManagement.dto.request.Privilege;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

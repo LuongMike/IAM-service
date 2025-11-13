@@ -1,7 +1,7 @@
 package com.team4.LaboratoryManagement.controller.role;
 
 import com.team4.LaboratoryManagement.dto.request.Role.RoleRequest;
-import com.team4.LaboratoryManagement.dto.role.response.Role.RoleResponse;
+import com.team4.LaboratoryManagement.dto.response.Role.RoleResponse;
 import com.team4.LaboratoryManagement.model.Role.Role;
 import com.team4.LaboratoryManagement.service.Role.RoleService;
 import com.team4.LaboratoryManagement.utils.RoleUtils.ApiResponse;
@@ -9,6 +9,7 @@ import com.team4.LaboratoryManagement.utils.RoleUtils.UtilsGetRole;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
@@ -21,6 +22,7 @@ public class RoleController {
     private final RoleService roleService;
     private final UtilsGetRole utilGetRole = new UtilsGetRole();
 
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @PostMapping({"/createRole"})
     public ResponseEntity<String> createRole(@RequestBody RoleRequest roleRequest) {
         if (roleRequest.getPrivileges().isEmpty()){
@@ -32,6 +34,7 @@ public class RoleController {
         return ResponseEntity.status(HttpStatus.CREATED).body("Role created successfully");
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @GetMapping({"/getAllRoles"})
     public ResponseEntity<ApiResponse<List<RoleResponse>>> getAllRoles() {
         List<Role> role = this.roleService.getAllRoles();
@@ -46,11 +49,13 @@ public class RoleController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @GetMapping({"/getRole/{id}"})
     public RoleResponse getRoleById(@PathVariable Long id) {
         return this.utilGetRole.getRoleNoId(this.roleService.getRoleById(id));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @PutMapping("/updateRole/{Role_Code}")
     public ResponseEntity<String> updateRole(@PathVariable String Role_Code, @RequestBody RoleRequest role){
         System.out.println("role bắt đc nè: " + role);
@@ -58,6 +63,7 @@ public class RoleController {
         return ResponseEntity.status(HttpStatus.OK).body("Update role successful");
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @DeleteMapping("/deleteRole/{Role_Code}")
     public ResponseEntity<String> deleteRole(@PathVariable String Role_Code) {
         System.out.println("Role code nè: " + Role_Code);

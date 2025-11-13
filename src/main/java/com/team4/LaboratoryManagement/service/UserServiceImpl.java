@@ -11,9 +11,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -22,11 +24,13 @@ public class UserServiceImpl implements UserService{
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
     private final RoleRepository roleRepository;
+    private final PasswordEncoder passwordEncoder;
 
 
 
 
     @Override
+    @Transactional
     public UserResponse createUser(UserRequest request){
         if (userRepository.existsByEmail(request.getEmail())){
             throw new RuntimeException("Email already exists!");
@@ -50,7 +54,7 @@ public class UserServiceImpl implements UserService{
                 .fullName(request.getFullName())
                 .email(request.getEmail())
                 .phoneNumber(request.getPhoneNumber())
-                .identifyNumber(request.getIdentifyNumber())
+
                 .gender(request.getGender())
                 .age(request.getAge())
                 .address(request.getAddress())
@@ -69,7 +73,7 @@ public class UserServiceImpl implements UserService{
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
-                .identifyNumber(user.getIdentifyNumber())
+
                 .gender(user.getGender())
                 .age(user.getAge())
                 .address(user.getAddress())
@@ -99,7 +103,7 @@ public class UserServiceImpl implements UserService{
         res.setAddress(user.getAddress());
         res.setAge(user.getAge());
         res.setDateOfBirth(user.getDateOfBirth());
-        res.setIdentifyNumber(user.getIdentifyNumber());
+       // res.setIdentifyNumber(user.getIdentifyNumber());
 
         if (user.getRole() != null) {
             res.setRoleName(user.getRole().getRoleName());
@@ -108,27 +112,29 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
+    @Transactional
     public User updateInfo(Long id, UpdateRequest updatedUser) {
-        User u = userRepository.findById(id)
+        User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        if (updatedUser.getGender() != null && !updatedUser.getGender().equals(u.getGender()))
-            u.setGender(updatedUser.getGender());
-        if (updatedUser.getFullName() != null && !updatedUser.getFullName().equals(u.getFullName()))
-            u.setFullName(updatedUser.getFullName());
-        if (updatedUser.getPhoneNumber() != null && !updatedUser.getPhoneNumber().equals(u.getPhoneNumber()))
-            u.setPhoneNumber(updatedUser.getPhoneNumber());
-        if (updatedUser.getDateOfBirth() != null && !updatedUser.getDateOfBirth().equals(u.getDateOfBirth()))
-            u.setPhoneNumber(updatedUser.getPhoneNumber());
-        if (updatedUser.getAddress() != null && !updatedUser.getAddress().equals(u.getAddress()))
-            u.setAddress(updatedUser.getAddress());
-        if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(u.getEmail()))
-            u.setEmail(updatedUser.getEmail());
+        if (updatedUser.getGender() != null && !updatedUser.getGender().equals(user.getGender()))
+            user.setGender(updatedUser.getGender());
+        if (updatedUser.getFullName() != null && !updatedUser.getFullName().equals(user.getFullName()))
+            user.setFullName(updatedUser.getFullName());
+        if (updatedUser.getPhoneNumber() != null && !updatedUser.getPhoneNumber().equals(user.getPhoneNumber()))
+            user.setPhoneNumber(updatedUser.getPhoneNumber());
+        if (updatedUser.getDateOfBirth() != null && !updatedUser.getDateOfBirth().equals(user.getDateOfBirth()))
+            user.setDateOfBirth(updatedUser.getDateOfBirth());
+        if (updatedUser.getAddress() != null && !updatedUser.getAddress().equals(user.getAddress()))
+            user.setAddress(updatedUser.getAddress());
+        if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(user.getEmail()))
+            user.setEmail(updatedUser.getEmail());
 
-        return userRepository.save(u);
+        return userRepository.save(user);
     }
 
     @Override
+    @Transactional
     public void softDeleteUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -144,6 +150,7 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
 
         List<User> users = userRepository.findAll();
@@ -160,7 +167,7 @@ public class UserServiceImpl implements UserService{
             res.setAddress(user.getAddress());
             res.setAge(user.getAge());
             res.setDateOfBirth(user.getDateOfBirth());
-            res.setIdentifyNumber(user.getIdentifyNumber());
+          //  res.setIdentifyNumber(user.getIdentifyNumber());
 
             // tránh lỗi null
             if (user.getRole() != null) {

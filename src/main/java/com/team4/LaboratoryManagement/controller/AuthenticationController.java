@@ -6,7 +6,6 @@ import com.team4.LaboratoryManagement.dto.response.LoginResponse;
 import com.team4.LaboratoryManagement.model.User;
 import com.team4.LaboratoryManagement.repository.UserRepository;
 import com.team4.LaboratoryManagement.service.AuthenticationService;
-import com.team4.LaboratoryManagement.service.AuthenticationServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -24,14 +23,16 @@ public class AuthenticationController {
     private final UserRepository userRepository;
 
     @PostMapping("/login")
-    LoginResponse login(@RequestBody LoginRequest request){
-        return authenticationService.login(request);
+    public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
+        LoginResponse response = authenticationService.login(request);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/logout")
-    void logout(@RequestHeader("Authorization") String authHeader) throws ParseException {
-        String token = authHeader.replace("Bearer","").trim();
+    public ResponseEntity<String> logout(@RequestHeader("Authorization") String authHeader) throws ParseException {
+        String token = authHeader.replace("Bearer", "").trim();
         authenticationService.logout(token);
+        return ResponseEntity.ok("Logout successful");
     }
 
     @PutMapping("/change-pass")
