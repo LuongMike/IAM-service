@@ -208,8 +208,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     }
 
     @Override
-    public void changePassword(String email, ChangePasswordRequest request) {
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User not found"));
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
 
         //check old password and password in system
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())){
@@ -238,7 +238,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         userRepository.save(user);
 
         // SỬA: Xóa tất cả Refresh Token của user này khỏi PostgreSQL
-        log.info("Revoking all refresh tokens for user: {}", email);
+        log.info("Revoking all refresh tokens for user: {}", user.getEmail());
         int revokedCount = validRefreshTokenRepository.deleteAllByUser(user);
         log.info("Revoked {} tokens.", revokedCount);
     }

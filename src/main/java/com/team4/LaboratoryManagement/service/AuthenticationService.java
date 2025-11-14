@@ -12,7 +12,7 @@ import java.text.ParseException;
 public interface AuthenticationService {
     void logout(String token) throws ParseException;
     LoginResponse login(LoginRequest request);
-    void changePassword(String email, ChangePasswordRequest request);
+    void changePassword(Long userId, ChangePasswordRequest request);
     LoginResponse refreshToken(String refreshToken) throws ParseException, JOSEException;
 
     void forgotPassword(ForgotPasswordRequest request);

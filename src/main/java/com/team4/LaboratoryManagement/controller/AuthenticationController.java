@@ -37,14 +37,15 @@ public class AuthenticationController {
 
     @PutMapping("/change-pass")
     public ResponseEntity<String> changePassword(@RequestBody ChangePasswordRequest request, Authentication authentication){
-        Long userId = Long.parseLong(authentication.getName());
+        try {
+            Long userId = Long.parseLong(authentication.getName());
+            authenticationService.changePassword(userId, request);
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        String email = user.getEmail();
-        authenticationService.changePassword(email, request);
-        return ResponseEntity.ok("Change password successfully!");
+            return ResponseEntity.ok("Change password successfully!");
+        } catch (NumberFormatException e) {
+            // Phòng trường hợp token bị lỗi subject không phải số
+            return ResponseEntity.badRequest().body("Invalid User ID in token");
+        }
     }
 
     @PostMapping("/refresh")
