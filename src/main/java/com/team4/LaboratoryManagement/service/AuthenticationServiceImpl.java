@@ -20,26 +20,34 @@ import com.team4.LaboratoryManagement.utils.PasswordUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.ParseException;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.UUID;
 
-
+/**
+ * Implementation of AuthenticationService for handling authentication operations.
+ * Manages user login, logout, token refresh, password changes, and password reset.
+ * Uses JWT tokens for authentication and Redis for token blacklisting.
+ */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Slf4j
 @Transactional
 public class AuthenticationServiceImpl implements AuthenticationService {
 
+    private static final int PASSWORD_RESET_TOKEN_VALIDITY_MINUTES = 5;
     private final AuthenticationManager authenticationManager;
-    private final JwtServiceImpl jwtServiceImpl;
+    private final JwtService jwtService;
     private final ValidRefreshTokenRepository validRefreshTokenRepository;
     private final BlacklistedAccessTokenRepository blacklistedAccessTokenRepository;
     private final UserRepository userRepository;
@@ -51,195 +59,262 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public LoginResponse login(LoginRequest request){
-        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword());
-        Authentication authentication = authenticationManager.authenticate(authenticationToken);
+        log.info("Login attempt for email: {}", request.getEmail());
 
-        User user = (User) authentication.getPrincipal();
+        try {
+            UsernamePasswordAuthenticationToken authToken =
+                    new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword());
+            Authentication authentication = authenticationManager.authenticate(authToken);
 
-        TokenPayload accessPayload = jwtServiceImpl.generateAccessToken(user);
-        TokenPayload refreshPayload = jwtServiceImpl.generateRefreshToken(user);
+            User user = (User) authentication.getPrincipal();
+            log.info("User authenticated successfully: {}", user.getEmail());
 
-        validRefreshTokenRepository.save(ValidRefreshToken.builder()
-                .jwtId(refreshPayload.getJwtId())
-                .user(user)
-                .expiredTime(refreshPayload.getExpiredTime())
-                .revoked(false)
-                .build());
+            //generate tokens
+            TokenPayload accessPayload = jwtService.generateAccessToken(user);
+            TokenPayload refreshPayload = jwtService.generateRefreshToken(user);
 
-        //trả về token
-        return LoginResponse.builder()
-                .accessToken(accessPayload.getToken())
-                .refreshToken(refreshPayload.getToken())
-                .build();
+            //save refresh tokens
+            ValidRefreshToken refreshToken = ValidRefreshToken.builder()
+                    .jwtId(refreshPayload.getJwtId())
+                    .user(user)
+                    .expiredTime(LocalDateTime.ofInstant(
+                            refreshPayload.getExpiredTime().toInstant(),
+                            ZoneId.systemDefault()
+                    ))
+                    .revoked(false)
+                    .build();
+
+            //audit log
+            auditLogService.logAction(user,"LOGIN","User logged in successfully");
+
+            return LoginResponse.builder()
+                    .accessToken(accessPayload.getToken())
+                    .refreshToken(refreshPayload.getToken())
+                    .build();
+        } catch (AuthenticationException e) {
+            log.warn("Authentication failed for email: {}", request.getEmail());
+            throw new BadCredentialsException("Invalid email or password", e);        }
     }
 
     @Override
     public void logout(String token) throws ParseException {
-        JwtInfo jwtInfo = jwtServiceImpl.parseToken(token);
+        log.info("Processing logout request");
+
+        JwtInfo jwtInfo = jwtService.parseToken(token);
         String jwtId = jwtInfo.getJwtId();
         Date expiredTime = jwtInfo.getExpiredTime();
 
-        long ttl = (expiredTime.getTime() - System.currentTimeMillis()) /1000;
-        if (ttl <=0 ){
+        long ttlSeconds = (expiredTime.getTime() - System.currentTimeMillis()) / 1000;
+        if (ttlSeconds <= 0 ){
             log.info("Token already expired, no need to blacklist.");
             return;
         }
-        // 1. Thêm Access Token vào Blacklist (Redis)
-        blacklistedAccessTokenRepository.save(BlacklistedAccessToken.builder()
-                .jwtId(jwtId)
-                .expiredTime(ttl) // Tự xóa sau khi hết hạn
-                .build());
 
-        log.info("Logout Success, Access Token blacklisted in Redis");
+        // Add access token to blacklist in Redis
+        BlacklistedAccessToken blacklistedToken = BlacklistedAccessToken.builder()
+                .jwtId(jwtId)
+                .timeToLiveSeconds(ttlSeconds)
+                .build();
+        blacklistedAccessTokenRepository.save(blacklistedToken);
+
+        log.info("Logout successful - Access token blacklisted with TTL: {} seconds", ttlSeconds);
     }
 
     @Override
     public LoginResponse refreshToken(String refreshToken) throws ParseException, JOSEException {
-        // 1. Xác thực chữ ký và HSD
-        if (!jwtServiceImpl.verifyToken(refreshToken, false)) { // false = không check blacklist
-            throw new RuntimeException("Invalid Refresh Token signature or expired");
+
+        log.info("Processing refresh token request");
+
+        // Verify token signature and expiration
+        if (!jwtService.verifyToken(refreshToken, false)) {
+            log.warn("Refresh token verification failed");
+            throw new IllegalArgumentException("Invalid or expired refresh token");
         }
 
-        JwtInfo rtInfo = jwtServiceImpl.parseToken(refreshToken);
+        JwtInfo tokenInfo = jwtService.parseToken(refreshToken);
 
-        // 2. SỬA: Kiểm tra RT trong PostgreSQL
-        ValidRefreshToken storedToken = validRefreshTokenRepository.findByJwtId(rtInfo.getJwtId())
-                .orElseThrow(() -> new RuntimeException("Refresh token not found in DB or revoked"));
+        // Find stored refresh token
+        ValidRefreshToken storedToken = validRefreshTokenRepository.findByJwtId(tokenInfo.getJwtId())
+                .orElseThrow(() -> {
+                    log.warn("Refresh token not found in database: {}", tokenInfo.getJwtId());
+                    return new IllegalArgumentException("Refresh token not found or has been revoked");
+                });
 
-        if (storedToken.isRevoked() || storedToken.getExpiredTime().before(new Date())) {
-            throw new RuntimeException("Refresh token is revoked or expired");
+        //check if token still valid
+        if (!storedToken.isValid()){
+            log.warn("Refresh token is revoked or expired: {}", tokenInfo.getJwtId());
+            throw new IllegalArgumentException("Refresh token is revoked or expired");
         }
 
-        // 3. Lấy thông tin user
         User user = storedToken.getUser();
+        log.info("Refreshing tokens for user: {}", user.getEmail());
 
-        // 4. Tạo Access Token MỚI
-        TokenPayload newAccessPayload = jwtServiceImpl.generateAccessToken(user);
+        // Generate new tokens
+        TokenPayload newAccessPayload = jwtService.generateAccessToken(user);
+        TokenPayload newRefreshPayLoad = jwtService.generateRefreshToken(user);
 
-        // Để tăng bảo mật, bạn thu hồi RT cũ và tạo RT mới
-        storedToken.setRevoked(true); // Thu hồi RT cũ
+        // Revoke old refresh token (token rotation for better security)
+        storedToken.setRevoked(true);
         validRefreshTokenRepository.save(storedToken);
 
-        TokenPayload newRefreshPayload = jwtServiceImpl.generateRefreshToken(user);
-        validRefreshTokenRepository.save(ValidRefreshToken.builder()
-                .jwtId(newRefreshPayload.getJwtId())
+        //save new refresh token
+        ValidRefreshToken newRefreshToken = ValidRefreshToken.builder()
+                .jwtId(newRefreshPayLoad.getJwtId())
                 .user(user)
-                .expiredTime(newRefreshPayload.getExpiredTime())
+                .expiredTime(LocalDateTime.ofInstant(
+                        newRefreshPayLoad.getExpiredTime().toInstant(),
+                        ZoneId.systemDefault()
+                ))
                 .revoked(false)
-                .build());
+                .build();
+        validRefreshTokenRepository.save(newRefreshToken);
 
-        // 5. Trả về AT mới và RT MỚI
+        log.info("Tokens refreshed successfully for user: {}", user.getEmail());
+
         return LoginResponse.builder()
                 .accessToken(newAccessPayload.getToken())
-                .refreshToken(newRefreshPayload.getToken()) // Trả về RT MỚI
+                .refreshToken(newRefreshPayLoad.getToken())
                 .build();
     }
 
     @Override
     public void forgotPassword(ForgotPasswordRequest request) {
-        //find user
+
+        log.info("Processing forgot password request for email: {}", request.getEmail());
+
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found with email: " + request.getEmail()));
+                .orElseThrow(() -> {
+                    log.warn("Forgot password requested for non-existent email: {}", request.getEmail());
+                    return new IllegalArgumentException("User not found with email: " + request.getEmail());
+                });
 
-        //create token
+        // Generate reset token
         String token = UUID.randomUUID().toString();
-        LocalDateTime expiryDate = LocalDateTime.now().plusMinutes(5);//token die after 5mins
+        LocalDateTime expiryDate = LocalDateTime.now().plusMinutes(PASSWORD_RESET_TOKEN_VALIDITY_MINUTES);
 
-        //find old token (if has)
+        // Update existing token or create new one
         PasswordResetToken resetToken = passwordResetTokenRepository.findByUser(user)
-                .orElse(null); //find token ib db, if don't have -> null
+                .map(existing -> {
+                    log.info("Updating existing password reset token for user: {}", user.getEmail());
+                    existing.setToken(token);
+                    existing.setExpiryDate(expiryDate);
+                    existing.setUsed(false);
+                    return existing;
+                })
+                .orElseGet(() -> {
+                    log.info("Creating new password reset token for user: {}", user.getEmail());
+                    return PasswordResetToken.builder()
+                            .token(token)
+                            .user(user)
+                            .expiryDate(expiryDate)
+                            .used(false)
+                            .build();
+                });
 
-        if (resetToken != null){
-            //token has in db -> update
-            log.info("Updating existing password reset token for user {}", user.getEmail());
-            resetToken.setToken(token);
-            resetToken.setExpiryDate(expiryDate);
-        } else {
-            //token does not exist -> CREATE NEW
-            log.info("Creating new password reset token for user {}", user.getEmail());
-            resetToken = new PasswordResetToken(token, user, expiryDate);
-        }
-
-        //save to db
         passwordResetTokenRepository.save(resetToken);
 
-        //send mail
+        //send reset mail
         emailService.sendPasswordResetEmail(user.getEmail(), token);
-        log.info("Password reset email sent to {}", user.getEmail());
+        log.info("Password reset email sent to: {}", user.getEmail());
     }
 
     @Override
     public void resetPassword(ResetPasswordRequest request) {
-        //valid token
+
+        log.info("Processing password reset request");
+
         PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(request.getToken())
-                .orElseThrow(() -> new RuntimeException("Invalid password reset token"));
+                .orElseThrow(() -> {
+                    log.warn("Invalid password reset token provided");
+                    return new IllegalArgumentException("Invalid password reset token");
+                });
 
-        //check toeken expiry or not
-        if (resetToken.getExpiryDate().isBefore(LocalDateTime.now())){
+        //check if token is valid
+        if (!resetToken.isValid()){
+            log.warn("Password reset token expired or already used");
             passwordResetTokenRepository.delete(resetToken);
-            throw new RuntimeException("Password reset token has expired");
+            throw new IllegalArgumentException("Password reset token has expired or has been used");
         }
 
-        //check password
+        //validate password match
         if (!request.getNewPassword().equals(request.getConfirmPassword())){
-            throw new RuntimeException("New password and confirm password not match together!");
+            log.warn("Password and confirm password do not match");
+            throw new IllegalArgumentException("Password and confirm password do not match");
         }
 
-        //check format password
+        //validate password format
         if (!PasswordUtils.isValidPassword(request.getNewPassword())){
-            throw new RuntimeException("New password is invalid! " + PasswordUtils.getPasswordValidationMessage());
+            log.warn("New password does not meet requirements");
+            throw new IllegalArgumentException("Invalid password. " + PasswordUtils.getPasswordValidationMessage());
         }
 
-        //update new password
         User user = resetToken.getUser();
+        log.info("Resetting password for user: {}", user.getEmail());
+
+        //update password
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        //save log
-        auditLogService.logAction(user,"RESET_PASSWORD", "User " + user.getEmail() + " reset password successfully");
+        //mark token as used
+        resetToken.setUsed(true);
+        passwordResetTokenRepository.save(resetToken);
 
-        //inactive all refreshToken
-        log.info("Revoking all refresh tokens for user: {}", user.getEmail());
-        validRefreshTokenRepository.deleteAllByUser(user);
+        //revoke all refresh tokens for security
+        int revokedCount = validRefreshTokenRepository.deleteAllByUser(user);
+        log.info("Revoked {} refresh tokens for user: {}", revokedCount, user.getEmail());
 
-        //delete token reset used
-        passwordResetTokenRepository.delete(resetToken);
-        log.info("Password reset successful for user {}", user.getEmail());
+        //audit log
+        auditLogService.logAction(user,"RESET_PASSWORD", "Password reset successfully via reset token");
+
+        log.info("Password reset completed successfully for user: {}", user.getEmail());
     }
 
     @Override
     public void changePassword(Long userId, ChangePasswordRequest request) {
-        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
 
-        //check old password and password in system
+        log.info("Processing password change request for user ID: {}", userId);
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> {
+                    log.error("User not found with ID: {}", userId);
+                    return new IllegalArgumentException("User not found");
+                });
+
+        //verify old password
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())){
-            throw new RuntimeException("Old password is incorrect");
+            log.warn("Incorrect old password provided for user: {}", user.getEmail());
+            throw new IllegalArgumentException("Current password is incorrect");
         }
 
-        //check old password different between new password
+        //ensure new password is different
         if (request.getOldPassword().equals(request.getNewPassword())) {
-            throw new RuntimeException("New password must be different from old password!");
+            log.warn("New password same as old password for user: {}", user.getEmail());
+            throw new IllegalArgumentException("New password must be different from current password");
         }
 
-        //check format new password
+        //validate new password format
         if (!PasswordUtils.isValidPassword(request.getNewPassword())){
-            throw new RuntimeException("New password is invalid! " + PasswordUtils.getPasswordValidationMessage());
+            log.warn("New password does not meet requirements for user: {}", user.getEmail());
+            throw new IllegalArgumentException("Invalid password. " + PasswordUtils.getPasswordValidationMessage());
         }
 
-        //check confirm password
+        //validate password match
         if (!request.getNewPassword().equals(request.getConfirmPassword())){
-            throw new RuntimeException("New password and confirm password not match together!");
+            log.warn("Password and confirm password do not match for user: {}", user.getEmail());
+            throw new IllegalArgumentException("Password and confirm password do not match");
         }
 
-        //update new password
+        //update password
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-//        user.setPasswordChangeAt(LocalDateTime.now());
-        auditLogService.logAction(user, "CHANGE_PASSWORD", "User " + user.getEmail() + " changed password successfully");
         userRepository.save(user);
 
-        // SỬA: Xóa tất cả Refresh Token của user này khỏi PostgreSQL
-        log.info("Revoking all refresh tokens for user: {}", user.getEmail());
+        //revoke all refresh tokens for security
         int revokedCount = validRefreshTokenRepository.deleteAllByUser(user);
-        log.info("Revoked {} tokens.", revokedCount);
+        log.info("Revoked {} refresh tokens for user: {}", revokedCount, user.getEmail());
+
+        //audit log
+        auditLogService.logAction(user,"CHANGE_PASSWORD", "Password changed successfully");
+
+        log.info("Password change completed successfully for user: {}", user.getEmail());
     }
 }

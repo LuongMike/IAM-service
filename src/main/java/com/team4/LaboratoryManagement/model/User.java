@@ -4,23 +4,26 @@ import com.team4.LaboratoryManagement.model.Role.Role;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Entity
-@Table(name="users")
+@Table(name = "users")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class User implements UserDetails {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long id;
+    private Long id;
 
     @Column(nullable = false)
     private String fullName;
@@ -31,7 +34,6 @@ public class User implements UserDetails {
     @Column(unique = true)
     private String phoneNumber;
 
-
     @Enumerated(EnumType.STRING)
     private Gender gender;
 
@@ -41,15 +43,12 @@ public class User implements UserDetails {
 
     private LocalDate dateOfBirth;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name = "is_activated")
     @Builder.Default
-    private Boolean userIsActivated = true;
+    private Boolean activated = true;
 
     @Column(nullable = false)
     private String password;
-
-//    @Column(nullable = false,unique = true, name = "identify_number")
-//    private String identifyNumber;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", nullable = false)
@@ -57,7 +56,13 @@ public class User implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        if (role == null || role.getPrivileges() == null){
+            return List.of();
+        }
+
+        return role.getPrivileges().stream()
+                .map(privileges -> new SimpleGrantedAuthority(privileges.getPrivilegeCode()))
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -67,21 +72,21 @@ public class User implements UserDetails {
 
     @Override
     public boolean isAccountNonExpired() {
-        return UserDetails.super.isAccountNonExpired();
+        return true;
     }
 
     @Override
     public boolean isAccountNonLocked() {
-        return UserDetails.super.isAccountNonLocked();
+        return true;
     }
 
     @Override
     public boolean isCredentialsNonExpired() {
-        return UserDetails.super.isCredentialsNonExpired();
+        return true;
     }
 
     @Override
     public boolean isEnabled() {
-        return UserDetails.super.isEnabled();
+        return Boolean.TRUE.equals(this.activated);
     }
 }

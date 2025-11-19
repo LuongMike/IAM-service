@@ -16,11 +16,10 @@ public class UserResponse {
     private String email;
     private String fullName;
     private String phoneNumber;
-
     private Gender gender;
     private Integer age;
     private String address;
     private LocalDate dateOfBirth;
-    private Boolean userIsActivated;
+    private Boolean activated;
     private String roleName;
 }
