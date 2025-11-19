@@ -5,6 +5,13 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
+/**
+ * Entity representing an audit log entry for tracking user actions.
+ * <p>
+ * Automatically captures the timestamp when the log entry is created.
+ * Used for compliance, security monitoring, and troubleshooting.
+ * </p>
+ */
 @Entity
 @Table(name = "audit_log")
 @Getter
@@ -25,8 +32,19 @@ public class AuditLog {
     @Column(nullable = false)
     private String action;
 
+    @Column(length = 1000)
     private String logDetails;
 
-    private LocalDateTime creatAt;
+    @Column(nullable = false, name = "created_at")
+    private LocalDateTime createdAt;
 
+    /**
+     * Automatically sets the creation timestamp before persisting.
+     */
+    @PrePersist
+    protected void onCreate(){
+        if (createdAt == null){
+            createdAt = LocalDateTime.now();
+        }
+    }
 }

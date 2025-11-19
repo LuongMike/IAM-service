@@ -1,16 +1,22 @@
 package com.team4.LaboratoryManagement.model;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
+/**
+ * Entity representing a password reset token for user account recovery.
+ * Tokens are single-use and have an expiration date for security.
+ * After successful password reset, the token should be deleted.
+ */
 @Entity
+@Table(name = "password_reset_tokens")
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class PasswordResetToken {
 
     @Id
@@ -24,12 +30,42 @@ public class PasswordResetToken {
     @JoinColumn(nullable = false, name = "user_id")
     private User user;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name = "expiry_date")
     private LocalDateTime expiryDate;
 
-    public PasswordResetToken(String token, User user, LocalDateTime expiryDate) {
-        this.token = token;
-        this.user = user;
-        this.expiryDate = expiryDate;
+    @Column(nullable = false, name = "created_at")
+    private LocalDateTime createdAt;
+
+    @Column(name = "used")
+    @Builder.Default
+    private Boolean used = false;
+
+    /**
+     * Automatically sets the creation timestamp before persisting.
+     */
+    @PrePersist
+    protected void onCreate(){
+        if (createdAt == null){
+            createdAt = LocalDateTime.now();
+        }
+    }
+
+    /**
+     * Checks if the token has expired.
+     *
+     * @return true if the token has expired, false otherwise
+     */
+    public boolean isExpired() {
+        return LocalDateTime.now().isAfter(expiryDate);
+    }
+
+    /**
+     * Checks if the token is valid (not expired and not used).
+     *
+     * @return true if the token is valid, false otherwise
+     */
+    public boolean isValid() {
+        return !isExpired() && !Boolean.TRUE.equals(used);
     }
 }
+

@@ -23,7 +23,7 @@ public class checkPermissions {
     public boolean checkPermissionUser(Long id, String... roleCode){
         User user = userRepository.findById(id).orElseThrow(() -> new NoSuchElementException("User not found"));
 
-        if(!user.getUserIsActivated()){
+        if(!user.getActivated()){
             return false;
         }
 
