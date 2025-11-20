@@ -1,20 +1,114 @@
-version: '3.9'
-services:
-  redis:
-    image: redis:7
-    container_name: redis
-    ports:
-      - "6379:6379"
-    restart: always
 
-#  iam_service:
-#    build:  .
-#    container_name: iam_service
-#    ports:
-#      - "8080:8080"
-#    environment:
-#      - SPRING_DATA_REDIS_HOST=redis
-#      - SPRING_DATA_REDIS_PORT=6379
-#    depends_on:
-#      - redis
-#    restart: always
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: laboratory-postgres
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME}
+      POSTGRES_USER: ${DATABASE_USERNAME}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+    ports:
+      - "${DATABASE_PORT}:5432"
+    volumes:
+      # Persist data trong volume
+      - postgres_data:/var/lib/postgresql/data
+      # Có thể mount init scripts nếu cần
+      # - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - laboratory-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: laboratory-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      # Persist Redis data
+      - redis_data:/data
+    networks:
+        - laboratory-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    healthcheck:
+        test: [ "CMD", "redis-cli", "ping" ]
+        interval: 10s
+        timeout: 3s
+        retries: 5
+
+  # Spring Boot Application
+  laboratory-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laboratory-service
+    ports:
+      - "${SERVER_PORT:-8083}:8083"
+    environment:
+      # Spring Profile
+      SPRING_PROFILES_ACTIVE: docker
+
+      # Database Configuration
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${DATABASE_NAME}
+      DATABASE_USERNAME: ${DATABASE_USERNAME}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+
+      # Redis Configuration
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+
+      # JWT Configuration
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+
+      # Mail Configuration
+      SPRING_MAIL_HOST: ${MAIL_HOST}
+      SPRING_MAIL_PORT: ${MAIL_PORT}
+      SPRING_MAIL_USERNAME: ${MAIL_USERNAME}
+      SPRING_MAIL_PASSWORD: ${MAIL_PASSWORD}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${MAIL_STARTTLS_ENABLE}
+
+      # Application Configuration
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+
+      # Database DDL (chỉ dùng 'update' cho dev, 'validate' cho prod)
+      DATABASE_DDL_AUTO: ${JPA_DDL_AUTO}
+      DATABASE_SHOW_SQL: ${JPA_SHOW_SQL}
+    networks:
+      - laboratory-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      # Health check sử dụng endpoint Swagger/OpenAPI
+      # Nếu bạn muốn sử dụng Spring Actuator, hãy thêm dependency và đổi thành /actuator/health
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8083/v3/api-docs || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# Volumes để persist data
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+# Network để các services có thể communicate với nhau
+networks:
+  laboratory-network:
+    driver: bridge

@@ -1,0 +1,25 @@
+# .dockerignore
+
+# 1. Bỏ qua Git (Rất quan trọng để giảm build context)
+.git
+.gitignore
+
+# 2. Bỏ qua kết quả build local (Maven/Gradle)
+target/
+build/
+.mvn/wrapper/maven-wrapper.jar
+!mvnw
+!mvnw.cmd
+
+# 3. Bỏ qua IDE settings
+.idea
+.vscode
+*.iml
+*.iws
+*.ipr
+
+# 4. Bỏ qua các file cấu hình môi trường local (BẢO MẬT)
+.env
+*.env
+docker-compose.override.yml
+*.log
