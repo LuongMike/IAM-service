@@ -101,3 +101,13 @@ $RECYCLE.BIN/
 # Other
 # =============================
 HELP.md
+
+# =============================
+# Environment Variables
+# =============================
+.env
+.env.*
+env
+
+# Giữ lại file ví dụ để đồng đội biết cần cấu hình gì
+!.env.example

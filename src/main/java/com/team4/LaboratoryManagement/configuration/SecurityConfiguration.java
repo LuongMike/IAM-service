@@ -50,7 +50,7 @@ public class SecurityConfiguration {
     private static final String ALLOWED_HEADERS_ALL = "*";
     private static final int BCRYPT_STRENGTH = 12;
 
-    @Value("${cors.allowed-origins: http://localhost:3000,http://localhost:5173}")
+    @Value("${cors.allowed-origins}")
     private String[] allowedOrigins;
 
     private final UserDetailServiceCustomizer userDetailServiceCustomizer;
