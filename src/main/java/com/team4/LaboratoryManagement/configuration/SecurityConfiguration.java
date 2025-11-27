@@ -43,7 +43,8 @@ public class SecurityConfiguration {
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/v3/api-docs.yaml"
+            "/v3/api-docs.yaml",
+            "/actuator/health"
     };
 
     private static final String CORS_MAPPING_PATTERN ="/**";
