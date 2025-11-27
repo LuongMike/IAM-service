@@ -7,6 +7,7 @@ import com.team4.LaboratoryManagement.dto.response.UserResponse;
 import com.team4.LaboratoryManagement.model.User;
 import com.team4.LaboratoryManagement.service.UserService;
 import com.team4.LaboratoryManagement.service.UserServiceImpl;
+import com.team4.LaboratoryManagement.utils.RoleUtils.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -111,5 +113,24 @@ public class UserController {
         log.info("Retrieving all users");
         List<UserResponse> users = userService.getAllUsers();
         return ResponseEntity.ok(users);
+    }
+
+    /**
+     * API lấy thông tin User hiện tại từ Token.
+     * Endpoint thực tế: GET /api/auth/users/me
+     */
+    @GetMapping("/users/me")
+    @Operation(summary = "Get current user", description = "Retrieves current authenticated user information")
+    // SỬA: Đổi kiểu trả về thành ApiResponse<UserResponse>
+    public ResponseEntity<ApiResponse<UserResponse>> getCurrentUser() {
+        String userIdStr = SecurityContextHolder.getContext().getAuthentication().getName();
+        Long userId = Long.parseLong(userIdStr);
+
+        UserResponse user = userService.getUserById(userId);
+
+        // SỬA: Bọc user vào ApiResponse trước khi trả về
+        ApiResponse<UserResponse> response = new ApiResponse<>(200, "Success", user);
+
+        return ResponseEntity.ok(response);
     }
 }
