@@ -17,7 +17,8 @@ public class UtilsGetRole {
                         role.getPrivileges()
                                 .stream()
                                 .map(Privileges::getPrivilegeCode)
-                                .collect(Collectors.toSet())
+                                .collect(Collectors.toSet()),
+                        role.isActive()
                 ))
                 .collect(Collectors.toList());
     }
@@ -30,7 +31,8 @@ public class UtilsGetRole {
                 role.getPrivileges()
                         .stream()
                         .map(Privileges::getPrivilegeCode)
-                        .collect(Collectors.toSet())
+                        .collect(Collectors.toSet()),
+                role.isActive()
         );
     }
 

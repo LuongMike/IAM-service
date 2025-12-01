@@ -14,4 +14,5 @@ public class RoleResponse {
     private String roleCode;
     private String roleDescription;
     private Set<String> privileges;
+    private boolean isActive;
 }
