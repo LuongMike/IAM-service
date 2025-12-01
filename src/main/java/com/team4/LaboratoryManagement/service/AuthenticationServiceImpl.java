@@ -19,9 +19,7 @@ import com.team4.LaboratoryManagement.repository.ValidRefreshTokenRepository;
 import com.team4.LaboratoryManagement.utils.PasswordUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,18 +53,42 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final AuditLogService auditLogService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final EmailService emailService;
-
+    private static final int MAX_FAILED_ATTEMPTS = 5;
 
     @Override
+    @Transactional(noRollbackFor = AuthenticationException.class)
     public LoginResponse login(LoginRequest request){
         log.info("Login attempt for email: {}", request.getEmail());
+
+        //Find user to check lock status first
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(()-> new BadCredentialsException("Invalid email or password"));
+
+        //Check if the account is locked
+        if (!user.isAccountNonLocked()){
+            //Calculate remaining time (Optional: to display detailed notification)
+            long minutesLeft = 30 - java.time.Duration.between(user.getLockTime(), LocalDateTime.now()).toMinutes();
+            throw new LockedException("Account is locked due to 5 failed attempts. Please try again in: " + minutesLeft + "minutes.");
+        }
+
+        //CHECK PASSWORD EXPIRED (90 DAYS)
+        if (!user.isCredentialsNonExpired()){
+            throw new CredentialsExpiredException("Password has expired. Please change your password.");
+        }
 
         try {
             UsernamePasswordAuthenticationToken authToken =
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword());
             Authentication authentication = authenticationManager.authenticate(authToken);
 
-            User user = (User) authentication.getPrincipal();
+            //login successfully -> reset counter
+            if ((user.getFailedLoginAttempts() != null && user.getFailedLoginAttempts() > 0) || user.getLockTime() != null){
+                user.setFailedLoginAttempts(0);
+                user.setLockTime(null);
+                userRepository.save(user);
+            }
+
+            user = (User) authentication.getPrincipal();
             log.info("User authenticated successfully: {}", user.getEmail());
 
             //generate tokens
@@ -92,8 +114,20 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     .refreshToken(refreshPayload.getToken())
                     .build();
         } catch (AuthenticationException e) {
-            log.warn("Authentication failed for email: {}", request.getEmail());
-            throw new BadCredentialsException("Invalid email or password", e);        }
+            if (e instanceof BadCredentialsException){
+                int currentAttempts = (user.getFailedLoginAttempts() == null ? 0 : user.getFailedLoginAttempts()) + 1;
+                user.setFailedLoginAttempts(currentAttempts);
+                log.warn("Failed login attempts {}/{} for email: {}", currentAttempts, MAX_FAILED_ATTEMPTS, request.getEmail());
+
+                if (currentAttempts >= MAX_FAILED_ATTEMPTS){
+                    user.setLockTime(LocalDateTime.now());
+                    auditLogService.logAction(user,"ACCOUNT_LOCKED","Account locked due to multiple failed login attempts");
+                    log.warn("Account locked for email: {}", request.getEmail());
+                }
+                userRepository.save(user);
+            }
+        throw e;
+        }
     }
 
     @Override
@@ -253,6 +287,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         //update password
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setLastPasswordChangeDate(LocalDateTime.now());
         userRepository.save(user);
 
         //mark token as used
@@ -306,6 +341,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         //update password
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setLastPasswordChangeDate(LocalDateTime.now());
         userRepository.save(user);
 
         //revoke all refresh tokens for security

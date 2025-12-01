@@ -34,7 +34,7 @@ import java.util.UUID;
 public class JwtServiceImpl implements JwtService {
 
     private final static JWSAlgorithm SIGNATURE_ALGORITHM = JWSAlgorithm.HS512;
-    private final static int ACCESS_TOKEN_VALIDITY_MINUTES = 30;
+    private final static int ACCESS_TOKEN_VALIDITY_MINUTES = 15;
     private final static int REFRESH_TOKEN_VALIDITY_DAYS = 14;
 
     @Value("${jwt.secret-key}")
