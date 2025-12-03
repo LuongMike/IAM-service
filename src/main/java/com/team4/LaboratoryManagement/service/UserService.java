@@ -4,6 +4,9 @@ import com.team4.LaboratoryManagement.dto.request.UpdateRequest;
 import com.team4.LaboratoryManagement.dto.request.UserRequest;
 import com.team4.LaboratoryManagement.dto.response.UserResponse;
 import com.team4.LaboratoryManagement.model.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 
@@ -53,10 +56,10 @@ public interface UserService {
      */
     List<User> getActivatedUser();
 
-    /**
-     * Retrieves all users in the system.
-     *
-     * @return list of all user responses
-     */
-    List<UserResponse> getAllUsers();
+    // SỬA: Hỗ trợ pagination và search keyword
+    Page<UserResponse> getAllUsers(String keyword, Pageable pageable);
+
+    UserResponse getUserByEmail(String email);
+
+    boolean isOwner(Authentication authentication, Long userId);
 }

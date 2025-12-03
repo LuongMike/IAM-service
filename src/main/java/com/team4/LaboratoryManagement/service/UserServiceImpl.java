@@ -7,12 +7,18 @@ import com.team4.LaboratoryManagement.model.Role.Role;
 import com.team4.LaboratoryManagement.model.User;
 import com.team4.LaboratoryManagement.repository.Role.RoleRepository;
 import com.team4.LaboratoryManagement.repository.UserRepository;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +72,7 @@ public class UserServiceImpl implements UserService {
                 .fullName(request.getFullName())
                 .email(request.getEmail())
                 .phoneNumber(request.getPhoneNumber())
+                .identifyNumber(request.getIdentifyNumber())
                 .gender(request.getGender())
                 .age(request.getAge())
                 .address(request.getAddress())
@@ -171,16 +178,37 @@ public class UserServiceImpl implements UserService {
         return userRepository.findByActivatedTrue();
     }
 
+    // New Implementation for Pagination and Filtering
     @Override
     @Transactional(readOnly = true)
-    public List<UserResponse> getAllUsers() {
-        log.debug("Fetching all users");
+    public Page<UserResponse> getAllUsers(String keyword, Pageable pageable) {
+        log.debug("Fetching users with keyword: {} and paging: {}", keyword, pageable);
 
-        List<User> users = userRepository.findAll();
+        Specification<User> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
 
-        return users.stream()
-                .map(this::mapToUserResponse)
-                .collect(Collectors.toList());
+            // Filter logic
+            if (StringUtils.hasText(keyword)) {
+                String likePattern = "%" + keyword.toLowerCase() + "%";
+                Predicate namePredicate = criteriaBuilder.like(criteriaBuilder.lower(root.get("fullName")), likePattern);
+                Predicate emailPredicate = criteriaBuilder.like(criteriaBuilder.lower(root.get("email")), likePattern);
+
+                // Search OR (Name OR Email OR Phone)
+                predicates.add(criteriaBuilder.or(namePredicate, emailPredicate));
+            }
+
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<User> usersPage = userRepository.findAll(spec, pageable);
+        return usersPage.map(this::mapToUserResponse);
+    }
+
+    @Override
+    public UserResponse getUserByEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with email: " + email));
+        return mapToUserResponse(user);
     }
 
     /**
@@ -196,6 +224,7 @@ public class UserServiceImpl implements UserService {
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .phoneNumber(user.getPhoneNumber())
+                .identifyNumber(user.getIdentifyNumber())
                 .gender(user.getGender())
                 .age(user.getAge())
                 .address(user.getAddress())
@@ -209,5 +238,22 @@ public class UserServiceImpl implements UserService {
         }
 
         return response;
+    }
+
+    @Override
+    public boolean isOwner(Authentication authentication, Long userId) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+
+        Object principal = authentication.getPrincipal();
+
+        // Vì User entity của bạn implements UserDetails
+        if (principal instanceof User) {
+            Long currentUserId = ((User) principal).getId();
+            return currentUserId.equals(userId);
+        }
+
+        return false;
     }
 }
