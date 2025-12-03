@@ -75,7 +75,7 @@ public class AuthenticationController {
      * @return success message
      */
     @PutMapping("/change-pass")
-    @PreAuthorize("hasRole('ADMIN', 'PATIENT')")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Change password", description = "Changes the authenticated user's password")
     public ResponseEntity<String> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,

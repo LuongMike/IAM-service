@@ -1,6 +1,7 @@
 package com.team4.LaboratoryManagement.model;
 
 import com.team4.LaboratoryManagement.model.Role.Role;
+import com.team4.LaboratoryManagement.utils.AttributeEncryptor;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.security.core.GrantedAuthority;
@@ -32,6 +33,7 @@ public class User implements UserDetails {
     @Column(unique = true, nullable = false)
     private String email;
 
+    @Convert(converter = AttributeEncryptor.class) // Mã hóa SĐT
     @Column(unique = true)
     private String phoneNumber;
 
@@ -40,9 +42,14 @@ public class User implements UserDetails {
 
     private Integer age;
 
+    @Convert(converter = AttributeEncryptor.class) // Mã hóa Địa chỉ
     private String address;
 
     private LocalDate dateOfBirth;
+
+    @Convert(converter = AttributeEncryptor.class) // Mã hóa CCCD
+    @Column(name = "identify_number", unique = true)
+    private String identifyNumber;
 
     @Column(nullable = false, name = "is_activated")
     @Builder.Default

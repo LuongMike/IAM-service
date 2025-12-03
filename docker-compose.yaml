@@ -69,6 +69,8 @@ services:
       # JWT Configuration
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
 
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+
       # Mail Configuration
       SPRING_MAIL_HOST: ${MAIL_HOST}
       SPRING_MAIL_PORT: ${MAIL_PORT}

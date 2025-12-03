@@ -22,7 +22,7 @@ import java.util.List;
  * All endpoints require ADMIN role.
  */
 @RestController
-@RequestMapping("/privileges")
+@RequestMapping("/api/privileges")
 @RequiredArgsConstructor
 @Tag(name = "Privilege Management", description = "Privilege management endpoints")
 public class PrivilegesController {

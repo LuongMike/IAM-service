@@ -13,6 +13,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,6 +51,13 @@ public class UserController {
         log.info("User creation request received for email: {}", userRequest.getEmail());
         UserResponse response = userService.createUser(userRequest);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/users/by-email")
+    public ResponseEntity<ApiResponse<UserResponse>> getUserByEmail(@RequestParam String email) {
+        UserResponse user = userService.getUserByEmail(email);
+        return ResponseEntity.ok(new ApiResponse<>(200, "Success", user));
     }
 
     /**
@@ -102,23 +113,35 @@ public class UserController {
     }
 
     /**
-     * Retrieves all users (Admin only).
-     *
-     * @return list of all users
+     * Retrieves users with pagination, sorting and filtering (Admin only).
+     * SRS 3.1.1.3 Requirement
      */
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @GetMapping("/users")
-    @Operation(summary = "Get all users", description = "Retrieves all users (Admin only)")
-    public ResponseEntity<List<UserResponse>> getAllUsers() {
-        log.info("Retrieving all users");
-        List<UserResponse> users = userService.getAllUsers();
-        return ResponseEntity.ok(users);
+    @Operation(summary = "Get all users", description = "Retrieves users with pagination and search (Admin only)")
+    public ResponseEntity<ApiResponse<Page<UserResponse>>> getAllUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "fullName") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(required = false) String keyword
+    ) {
+        Sort sort = sortDir.equalsIgnoreCase(Sort.Direction.ASC.name())
+                ? Sort.by(sortBy).ascending()
+                : Sort.by(sortBy).descending();
+
+        Pageable pageable = PageRequest.of(page, size, sort);
+
+        Page<UserResponse> users = userService.getAllUsers(keyword, pageable);
+
+        return ResponseEntity.ok(ApiResponse.success(HttpStatus.OK.value(), "Success", users));
     }
 
     /**
      * API lấy thông tin User hiện tại từ Token.
      * Endpoint thực tế: GET /api/auth/users/me
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/users/me")
     @Operation(summary = "Get current user", description = "Retrieves current authenticated user information")
     // SỬA: Đổi kiểu trả về thành ApiResponse<UserResponse>

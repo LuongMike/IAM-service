@@ -8,7 +8,6 @@ import com.team4.LaboratoryManagement.utils.RoleUtils.ApiResponse;
 import com.team4.LaboratoryManagement.utils.RoleUtils.UtilsGetRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -19,72 +18,76 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * REST controller for role management operations.
- * Provides endpoints for CRUD operations on roles and their associated privileges.
- * All endpoints require ADMIN role.
- */
 @Slf4j
 @RestController
-@RequestMapping("/role")
+@RequestMapping("/api/role")
 @RequiredArgsConstructor
 @Tag(name = "Role Management", description = "Role management endpoints")
 public class RoleController {
+
     private final RoleService roleService;
+    // Lưu ý: UtilsGetRole nên chuyển thành Bean hoặc Static method,
+    // ở đây tạm thời giữ new instance để tránh sửa quá nhiều file khác
     private final UtilsGetRole utilGetRole = new UtilsGetRole();
 
     @PreAuthorize("hasRole('ADMIN')")
-    @PostMapping({"/createRole"})
+    @PostMapping("/createRole")
     @Operation(summary = "Create role", description = "Creates a new role with privileges")
-    public ResponseEntity<String> createRole(@RequestBody RoleRequest roleRequest) {
-        if (roleRequest.getPrivileges().isEmpty()){
+    public ResponseEntity<ApiResponse<Void>> createRole(@RequestBody RoleRequest roleRequest) {
+        log.info("Received request to create role: {}", roleRequest.getRoleName());
+
+        // Fix: Check null before check empty
+        if (roleRequest.getPrivileges() == null || roleRequest.getPrivileges().isEmpty()){
             roleRequest.setPrivileges(Collections.singletonList("READ_ONLY_ACCESS"));
         }
-        System.out.println("Role bắt đc nè: " + roleRequest);
-        roleService.createRole(roleRequest);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body("Role created successfully");
+        roleService.createRole(roleRequest);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(HttpStatus.CREATED.value(), "Role created successfully"));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping({"/getAllRoles"})
+    @GetMapping("/getAllRoles")
     @Operation(summary = "Get all roles", description = "Retrieves all roles with their privileges")
     public ResponseEntity<ApiResponse<List<RoleResponse>>> getAllRoles() {
-        List<Role> role = this.roleService.getAllRoles();
-        List<RoleResponse> roleResponses = this.utilGetRole.getListRoleNoId(role);
-        ApiResponse<List<RoleResponse>> response;
+        List<Role> roles = roleService.getAllRoles();
+        List<RoleResponse> roleResponses = utilGetRole.getListRoleNoId(roles);
+
         if (roleResponses.isEmpty()) {
-            response = new ApiResponse<>(HttpStatus.NO_CONTENT.value(), "No Data", roleResponses);
-        } else {
-            response = new ApiResponse<>(HttpStatus.OK.value(), "Success", roleResponses);
+            return ResponseEntity.ok(ApiResponse.success(HttpStatus.NO_CONTENT.value(), "No Data", roleResponses));
         }
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(ApiResponse.success(HttpStatus.OK.value(), "Success", roleResponses));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping({"/getRole/{id}"})
+    @GetMapping("/getRole/{id}")
     @Operation(summary = "Get role by ID", description = "Retrieves a role by its ID")
-    public RoleResponse getRoleById(@PathVariable Long id) {
-        return this.utilGetRole.getRoleNoId(this.roleService.getRoleById(id));
+    public ResponseEntity<ApiResponse<RoleResponse>> getRoleById(@PathVariable Long id) {
+        Role role = roleService.getRoleById(id);
+        RoleResponse response = utilGetRole.getRoleNoId(role);
+        return ResponseEntity.ok(ApiResponse.success(HttpStatus.OK.value(), "Success", response));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @PutMapping("/updateRole/{Role_Code}")
+    @PutMapping("/updateRole/{roleCode}")
     @Operation(summary = "Update role", description = "Updates an existing role")
-    public ResponseEntity<String> updateRole(@PathVariable String Role_Code, @RequestBody RoleRequest role){
-        System.out.println("role bắt đc nè: " + role);
-        roleService.updateRole(Role_Code, role);
-        return ResponseEntity.status(HttpStatus.OK).body("Update role successful");
+    public ResponseEntity<ApiResponse<Void>> updateRole(
+            @PathVariable String roleCode,
+            @RequestBody RoleRequest roleRequest) {
+
+        log.info("Received request to update role: {}", roleCode);
+        roleService.updateRole(roleCode, roleRequest);
+
+        return ResponseEntity.ok(ApiResponse.success(HttpStatus.OK.value(), "Update role successful"));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
-    @DeleteMapping("/deleteRole/{Role_Code}")
+    @DeleteMapping("/deleteRole/{roleCode}")
     @Operation(summary = "Delete role", description = "Deletes a role")
-    public ResponseEntity<String> deleteRole(@PathVariable String Role_Code) {
-        System.out.println("Role code nè: " + Role_Code);
-        roleService.deleteRole(Role_Code);
-        return ResponseEntity.status(HttpStatus.OK).body("Role deleted successful");
+    public ResponseEntity<ApiResponse<Void>> deleteRole(@PathVariable String roleCode) {
+        log.info("Received request to delete role: {}", roleCode);
+        roleService.deleteRole(roleCode);
+
+        return ResponseEntity.ok(ApiResponse.success(HttpStatus.OK.value(), "Role deleted successful"));
     }
 }
-
